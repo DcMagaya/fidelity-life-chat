@@ -30,6 +30,7 @@
  */
 
 @theme inline {
+  --shadow-widget: var(--widget-shadow);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -81,6 +82,7 @@
 }
 
 :root {
+  --widget-shadow: 0 8px 32px oklch(0.218 0 0 / 18%);
   --radius: 0.625rem;
   --background: oklch(0.967 0.012 70);
   --foreground: oklch(0.321 0 0);
@@ -180,4 +182,34 @@
 
 @media (prefers-reduced-motion: reduce) {
   .typing-dot { animation: none; }
+}
+
+.chat-widget-launcher {
+  position: fixed;
+  z-index: 50;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  max-width: calc(100% - 2rem);
+}
+
+.chat-widget-panel {
+  position: fixed;
+  z-index: 50;
+  top: max(0.5rem, env(safe-area-inset-top));
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  width: calc(100% - 1rem);
+  max-height: calc(100dvh - 1rem);
+}
+
+@media (min-width: 640px) {
+  .chat-widget-launcher { right: 1.5rem; bottom: 1.5rem; }
+  .chat-widget-panel {
+    top: auto;
+    right: 1.5rem;
+    bottom: 6rem;
+    width: 420px;
+    height: 720px;
+    max-height: calc(100dvh - 7.5rem);
+  }
 }

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Paperclip, Send, ShieldCheck, Check, CheckCheck, Menu, Scale, HeartHandshake, Shield, FileCheck } from "lucide-react";
+import { Paperclip, Send, ShieldCheck, Check, CheckCheck, MessageCircle, X, Scale, HeartHandshake, Shield, FileCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -67,6 +67,7 @@ const startOptions = [
 const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 
 function Index() {
+  const [isOpen, setIsOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(true);
@@ -74,13 +75,21 @@ function Index() {
   const end = useRef<HTMLDivElement>(null);
   const hasInteracted = useRef(false);
   const messageId = useRef(100);
+  const demoReplied = useRef(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
+    if (!isOpen || demoReplied.current) return;
     const timer = window.setTimeout(() => {
       if (!hasInteracted.current) setMsgs((messages) => [...messages, supportReply]);
+      demoReplied.current = true;
       setTyping(false);
     }, 2400);
     return () => window.clearTimeout(timer);
-  }, []);
+  }, [isOpen]);
+  useEffect(() => {
+    if (isOpen) closeButton.current?.focus({ preventScroll: true });
+  }, [isOpen]);
   useEffect(() => {
     if (!hasInteracted.current) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -108,9 +117,30 @@ function Index() {
     ]);
   };
 
+  const closeChat = () => {
+    setIsOpen(false);
+    launcher.current?.focus({ preventScroll: true });
+  };
+
   return (
-    <div className="flex min-h-screen justify-center bg-charcoal font-sans">
-      <div className="flex h-dvh w-full max-w-md flex-col bg-background shadow-xl">
+    <div className="min-h-svh bg-background font-sans">
+      <header className="border-b border-gold bg-charcoal px-6 py-6 text-charcoal-foreground sm:px-10">
+        <div className="mx-auto flex max-w-6xl items-center gap-3">
+          <Scale aria-hidden="true" className="size-8 shrink-0" />
+          <div>
+            <p className="font-serif text-xl">FIDELITY LIFE</p>
+            <p className="text-xs text-charcoal-foreground/80">Life Assurance Zimbabwe</p>
+          </div>
+        </div>
+      </header>
+      <div className="mx-auto max-w-6xl px-6 py-16 sm:px-10 sm:py-24">
+        <div className="mb-6 h-px w-16 bg-gold" />
+        <h1 className="max-w-xl font-serif text-4xl leading-tight text-heading sm:text-5xl">Start wherever you are.</h1>
+        <p className="mt-5 max-w-sm text-base leading-relaxed text-foreground">Family support. Funeral cover. Guidance for you and the people you love.</p>
+      </div>
+      <div id="fidelity-chat" role="dialog" aria-label="Fidelity Life chat" aria-modal="false" onKeyDown={(event) => {
+        if (event.key === "Escape") closeChat();
+      }} className={`chat-widget-panel ${isOpen ? "flex" : "hidden"} flex-col overflow-hidden rounded-lg border border-gold bg-background shadow-widget`}>
         <header className="shrink-0 border-b-2 border-gold bg-charcoal px-4 py-3 text-charcoal-foreground">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
             <div className="relative grid size-11 place-items-center rounded-full border border-gold/60">
@@ -118,18 +148,18 @@ function Index() {
               <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-charcoal bg-online" />
             </div>
             <div className="min-w-0">
-              <h1 className="truncate font-serif text-lg tracking-[0.15em]">FIDELITY LIFE</h1>
+              <h2 className="truncate font-serif text-lg">FIDELITY LIFE</h2>
               <p className="flex items-center gap-1.5 text-xs opacity-80">
                 <span className="size-2 rounded-full bg-online" /> Online - Replies in minutes
               </p>
             </div>
-            <button aria-label="Menu" className="flex items-center gap-1.5 rounded-full border border-charcoal-foreground/30 px-3 py-1.5 text-sm hover:bg-charcoal-foreground/10"><Menu className="size-4" /> Menu</button>
+            <Button ref={closeButton} type="button" variant="ghost" size="icon" aria-label="Close chat" title="Close chat" onClick={closeChat} className="size-9 rounded-full text-charcoal-foreground hover:bg-charcoal-foreground/10 hover:text-charcoal-foreground"><X /></Button>
           </div>
         </header>
         <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-gold/40 bg-background px-4 py-1.5 text-[11px] text-muted-foreground">
           <ShieldCheck className="size-3.5 text-primary" /> Secure, encrypted conversation
         </div>
-        <main className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-4">
+        <div role="log" aria-label="Chat conversation" aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
           <section aria-labelledby="start-heading" className="pb-2">
             <div className="mb-3 flex items-center gap-2">
               <span aria-hidden="true" className="h-px min-w-3 flex-1 bg-gold" />
@@ -178,13 +208,23 @@ function Index() {
             </div>
           )}
           <div ref={end} />
-        </main>
+        </div>
 
         <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex shrink-0 items-center gap-2 border-t border-gold/40 bg-card px-3 py-3">
           <button type="button" aria-label="Attach document" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Paperclip className="size-5" /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your message..." className="min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-sm outline-hidden focus:border-primary" />
+          <input aria-label="Your message" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your message..." className="min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
           <button type="submit" aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"><Send className="size-4" /></button>
         </form>
+      </div>
+      <div className={`chat-widget-launcher flex items-end gap-3 ${isOpen ? "hidden sm:flex" : ""}`}>
+        {!isOpen && (
+          <Button type="button" variant="outline" onClick={() => setIsOpen(true)} className="h-auto min-h-14 max-w-60 whitespace-normal rounded-lg border-gold bg-card px-4 py-3 text-left text-sm leading-relaxed text-foreground shadow-widget hover:bg-background hover:text-primary">
+            Need immediate assistance? Chat with us
+          </Button>
+        )}
+        <Button ref={launcher} type="button" aria-label={isOpen ? "Close chat" : "Open chat"} aria-expanded={isOpen} aria-controls="fidelity-chat" onClick={() => isOpen ? closeChat() : setIsOpen(true)} className="size-14 shrink-0 rounded-full shadow-widget [&_svg]:size-6" title={isOpen ? "Close chat" : "Chat with Fidelity Life"}>
+          {isOpen ? <X /> : <MessageCircle />}
+        </Button>
       </div>
     </div>
   );
