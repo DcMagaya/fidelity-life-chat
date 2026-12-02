@@ -1,25 +1,39 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { Paperclip, Send, ShieldCheck, Check, CheckCheck, Menu, Scale } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Live Chat | Fidelity Life Assurance Zimbabwe" },
       { name: "description", content: "Chat with Fidelity Life Assurance Zimbabwe for quotes, claims, policy queries and agent support." },
+      { property: "og:title", content: "Live Chat | Fidelity Life Assurance Zimbabwe" },
+      { property: "og:description", content: "Calm, caring support from Fidelity Life Assurance Zimbabwe for family support, quotes and policy queries." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
 });
 
-type Msg = { id: number; from: "agent" | "user"; text: string; time: string; plans?: boolean };
+type Msg = { id: number; from: "agent" | "user"; text: string; time: string; plans?: boolean; assistance?: boolean };
 
 const initial: Msg[] = [
   { id: 1, from: "agent", text: "Hello, welcome to Fidelity Life Assurance Zimbabwe. How can we help you today?", time: "09:00" },
   { id: 2, from: "user", text: "Hi, I'd like funeral cover for my family. We are 5 — me, my wife and 3 children. What options do you have?", time: "09:02" },
   { id: 3, from: "agent", text: "Thank you for reaching out. We have three family funeral plans covering you, your spouse and up to 4 children:", time: "09:03", plans: true },
   { id: 4, from: "agent", text: "All plans include a 3-month waiting period for natural causes and immediate cover for accidental death. Would you like me to prepare a quote?", time: "09:03" },
+  { id: 5, from: "user", text: "Hi, I need help with family support please", time: "09:04" },
 ];
+
+const supportReply: Msg = {
+  id: 6,
+  from: "agent",
+  text: "We are here for you and ready to help. We can assist with arrangements, support services and guidance. Would you like to Request Assistance now?",
+  time: "09:05",
+  assistance: true,
+};
 
 const plans = [
   { name: "Bronze Family Plan", cover: "$1,000 cover", price: "$5", note: "Basic casket, hearse & grocery benefit" },
@@ -34,8 +48,20 @@ const now = () => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "
 function Index() {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
+  const [typing, setTyping] = useState(true);
+  const [assistanceSelected, setAssistanceSelected] = useState(false);
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ behavior: "smooth" }), [msgs]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setMsgs((messages) => [...messages, supportReply]);
+      setTyping(false);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    end.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
+  }, [msgs, typing]);
 
   const send = (t: string) => {
     if (!t.trim()) return;
@@ -72,7 +98,10 @@ function Index() {
           <div className="text-center"><span className="rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-muted-foreground">Today</span></div>
           {msgs.map((m, i) => (
             <div key={m.id}>
-              <Bubble m={m} />
+              <Bubble m={m} assistanceSelected={assistanceSelected} onAssistance={() => {
+                setAssistanceSelected(true);
+                send("Request Assistance");
+              }} />
               {i === 0 && (
                 <div className="mt-3 grid grid-cols-2 gap-2 pl-1">
                   {quick.map((q) => (
@@ -84,6 +113,16 @@ function Index() {
               )}
             </div>
           ))}
+          {typing && (
+            <div role="status" className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+              <span aria-hidden="true" className="flex h-5 items-center gap-1 rounded-full bg-primary px-2.5">
+                <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
+                <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
+                <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
+              </span>
+              Fidelity Life is typing...
+            </div>
+          )}
           <div ref={end} />
         </main>
 
@@ -97,11 +136,12 @@ function Index() {
   );
 }
 
-function Bubble({ m }: { m: Msg }) {
+function Bubble({ m, onAssistance, assistanceSelected }: { m: Msg; onAssistance: () => void; assistanceSelected: boolean }) {
   const agent = m.from === "agent";
   return (
     <div className={`flex ${agent ? "justify-start" : "justify-end"}`}>
-      <div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${agent ? "rounded-bl-sm bg-primary text-primary-foreground" : "rounded-br-sm border border-border bg-bubble text-foreground"}`}>
+      <div className="max-w-[85%]">
+      <div className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${agent ? "rounded-bl-sm bg-primary text-primary-foreground" : "rounded-br-sm border border-border bg-bubble text-foreground"}`}>
         <p>{m.text}</p>
         {m.plans && (
           <div className="mt-2 space-y-2">
@@ -120,9 +160,18 @@ function Bubble({ m }: { m: Msg }) {
             ))}
           </div>
         )}
-        <div className={`mt-1 flex items-center justify-end gap-1 text-[10px] ${agent ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-          {m.time}
-          {!agent && (m.id > 100 ? <Check className="size-3" /> : <CheckCheck className="size-3 text-primary" />)}
+        {m.assistance && (
+          <div className="mt-3 rounded-md bg-card p-1">
+            <Button type="button" onClick={onAssistance} disabled={assistanceSelected} className="w-full whitespace-normal">
+              {assistanceSelected ? "Assistance selected" : "Request Assistance"}
+            </Button>
+            {assistanceSelected && <p role="status" className="px-2 py-1 text-xs text-muted-foreground">Demo selection only — no request has been sent.</p>}
+          </div>
+        )}
+      </div>
+        <div className={`mt-1 flex items-center gap-1 text-[10px] text-muted-foreground ${agent ? "justify-start" : "justify-end"}`}>
+          <time>{m.time}</time>
+          {!agent && (m.id > 100 ? <Check aria-label="Sent" className="size-3" /> : <CheckCheck aria-label="Read" className="size-3" />)}
         </div>
       </div>
     </div>
