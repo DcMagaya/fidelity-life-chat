@@ -111,6 +111,12 @@ function Index() {
     if (isOpen) closeButton.current?.focus({ preventScroll: true });
   }, [isOpen]);
   useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [isOpen]);
+  useEffect(() => {
     if (!hasInteracted.current) return;
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     end.current?.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
@@ -160,15 +166,15 @@ function Index() {
       </div>
       <div id="fidelity-chat" role="dialog" aria-label="Fidelity Life chat" aria-modal="false" onKeyDown={(event) => {
         if (event.key === "Escape") closeChat();
-      }} className={`chat-widget-panel ${isOpen ? "flex" : "hidden"} flex-col overflow-hidden rounded-lg border border-gold bg-background shadow-widget`}>
-        <header className="shrink-0 border-b-2 border-gold bg-charcoal px-4 py-3 text-charcoal-foreground">
+      }} className={`chat-widget-panel ${isOpen ? "flex" : "hidden"} flex-col overflow-hidden bg-background`}>
+        <header className="chat-header shrink-0 border-b-2 border-gold bg-charcoal px-4 py-3 text-charcoal-foreground">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-            <div className="relative grid size-11 place-items-center rounded-full border border-gold/60">
+            <div className="chat-avatar relative grid size-11 place-items-center rounded-full border border-gold/60">
               <Scale className="size-5" />
               <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-charcoal bg-online" />
             </div>
             <div className="min-w-0">
-              <h2 className="truncate font-serif text-lg">FIDELITY LIFE</h2>
+              <h2 className="chat-brand-name truncate font-serif text-lg">FIDELITY LIFE</h2>
               <p className="flex items-center gap-1.5 text-xs opacity-80">
                 <span className="size-2 rounded-full bg-online" /> Online - Replies in minutes
               </p>
@@ -176,7 +182,7 @@ function Index() {
             <Button ref={closeButton} type="button" variant="ghost" size="icon" aria-label="Close chat" title="Close chat" onClick={closeChat} className="size-9 rounded-full text-charcoal-foreground hover:bg-charcoal-foreground/10 hover:text-charcoal-foreground"><X /></Button>
           </div>
         </header>
-        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-gold/40 bg-charcoal px-3 py-2">
+        <div className="chat-lang flex shrink-0 items-center justify-center gap-2 border-b border-gold/40 bg-charcoal px-3 py-2">
           <Globe aria-hidden="true" className="size-3.5 shrink-0 text-gold" />
           <div role="group" aria-label="Chat language" className="flex items-center gap-0.5 rounded-full border border-gold/50 p-0.5">
             {languages.map((l) => (
@@ -193,7 +199,7 @@ function Index() {
             ))}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold/40 bg-background px-3 py-1.5 text-[10px] font-medium text-muted-foreground">
+        <div className="chat-trust flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold/40 bg-background px-3 py-1.5 text-[10px] font-medium text-muted-foreground">
           {trust.map((item) => (
             <span key={item} className="flex items-center gap-1 whitespace-nowrap">
               <Check aria-hidden="true" className="size-3 shrink-0 text-primary" />
@@ -252,16 +258,16 @@ function Index() {
           <div ref={end} />
         </div>
 
-        <p lang={lang} className="flex shrink-0 items-center justify-center gap-1.5 border-t border-gold/40 bg-background px-3 py-1.5 text-[10px] text-muted-foreground">
+        <p lang={lang} className="chat-secure flex shrink-0 items-center justify-center gap-1.5 border-t border-gold/40 bg-background px-3 py-1.5 text-[10px] text-muted-foreground">
           <Lock aria-hidden="true" className="size-3 shrink-0 text-primary" /> {t.secure}
         </p>
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex shrink-0 items-center gap-2 bg-card px-3 py-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="chat-composer flex shrink-0 items-center gap-2 bg-card px-3 py-3">
           <button type="button" aria-label="Attach document" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Paperclip className="size-5" /></button>
-          <input aria-label="Your message" lang={lang} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} className="min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
+          <input aria-label="Your message" lang={lang} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} className="chat-input min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
           <button type="submit" aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"><Send className="size-4" /></button>
         </form>
       </div>
-      <div className={`chat-widget-launcher flex items-end gap-3 ${isOpen ? "hidden sm:flex" : ""}`}>
+      <div className={`chat-widget-launcher flex items-end gap-3 ${isOpen ? "hidden" : "flex"}`}>
         {!isOpen && (
           <Button type="button" variant="outline" onClick={() => setIsOpen(true)} className="h-auto min-h-14 max-w-60 whitespace-normal rounded-lg border-gold bg-card px-4 py-3 text-left text-sm leading-relaxed text-foreground shadow-widget hover:bg-background hover:text-primary">
             Need immediate assistance? Chat with us
