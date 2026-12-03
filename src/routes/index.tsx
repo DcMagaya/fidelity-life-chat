@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Paperclip, Send, ShieldCheck, Check, CheckCheck, MessageCircle, X, Scale, HeartHandshake, Shield, FileCheck } from "lucide-react";
+import { Paperclip, Send, Check, CheckCheck, MessageCircle, X, Scale, HeartHandshake, Shield, FileCheck, Globe, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -43,6 +43,24 @@ const plans = [
 
 const quick = ["Get a Quote", "File a Claim", "Someone Has Passed Away", "Talk to an Agent"];
 
+const languages = [
+  { code: "en", label: "English" },
+  { code: "sn", label: "Shona" },
+  { code: "nr", label: "Ndebele" },
+] as const;
+
+type Lang = (typeof languages)[number]["code"];
+
+type UiStrings = { placeholder: string; typing: string; secure: string };
+
+const ui: Record<Lang, UiStrings> = {
+  en: { placeholder: "Type your message...", typing: "Fidelity Life is typing...", secure: "Chat is secure and private" },
+  sn: { placeholder: "Nyora mashoko ako...", typing: "Fidelity Life iri kunyora...", secure: "Kutaurirana kwakachengeteka uye kwakavanzika" },
+  nr: { placeholder: "Bhala umlayezo wakho...", typing: "I-Fidelity Life iyabala...", secure: "Ukukhuluma kuphephile futhi kuyimfihlo" },
+};
+
+const trust = ["Licensed by IPEC", "Serving Zimbabwe Since 1936", "24/7 Support"];
+
 const startOptions = [
   {
     label: "Family Support",
@@ -71,6 +89,8 @@ function Index() {
   const [msgs, setMsgs] = useState<Msg[]>(initial);
   const [text, setText] = useState("");
   const [typing, setTyping] = useState(true);
+  const [lang, setLang] = useState<Lang>("en");
+  const t = ui[lang];
   const [assistanceSelected, setAssistanceSelected] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const hasInteracted = useRef(false);
@@ -156,8 +176,30 @@ function Index() {
             <Button ref={closeButton} type="button" variant="ghost" size="icon" aria-label="Close chat" title="Close chat" onClick={closeChat} className="size-9 rounded-full text-charcoal-foreground hover:bg-charcoal-foreground/10 hover:text-charcoal-foreground"><X /></Button>
           </div>
         </header>
-        <div className="flex shrink-0 items-center justify-center gap-1.5 border-b border-gold/40 bg-background px-4 py-1.5 text-[11px] text-muted-foreground">
-          <ShieldCheck className="size-3.5 text-primary" /> Secure, encrypted conversation
+        <div className="flex shrink-0 items-center justify-center gap-2 border-b border-gold/40 bg-charcoal px-3 py-2">
+          <Globe aria-hidden="true" className="size-3.5 shrink-0 text-gold" />
+          <div role="group" aria-label="Chat language" className="flex items-center gap-0.5 rounded-full border border-gold/50 p-0.5">
+            {languages.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                lang={l.code}
+                onClick={() => setLang(l.code)}
+                aria-pressed={lang === l.code}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-medium whitespace-nowrap transition-colors ${lang === l.code ? "bg-primary text-primary-foreground" : "text-charcoal-foreground/70 hover:text-charcoal-foreground"}`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b border-gold/40 bg-background px-3 py-1.5 text-[10px] font-medium text-muted-foreground">
+          {trust.map((item) => (
+            <span key={item} className="flex items-center gap-1 whitespace-nowrap">
+              <Check aria-hidden="true" className="size-3 shrink-0 text-primary" />
+              {item}
+            </span>
+          ))}
         </div>
         <div role="log" aria-label="Chat conversation" aria-live="polite" aria-relevant="additions" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
           <section aria-labelledby="start-heading" className="pb-2">
@@ -204,15 +246,18 @@ function Index() {
                 <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
                 <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
               </span>
-              Fidelity Life is typing...
+              <span lang={lang}>{t.typing}</span>
             </div>
           )}
           <div ref={end} />
         </div>
 
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex shrink-0 items-center gap-2 border-t border-gold/40 bg-card px-3 py-3">
+        <p lang={lang} className="flex shrink-0 items-center justify-center gap-1.5 border-t border-gold/40 bg-background px-3 py-1.5 text-[10px] text-muted-foreground">
+          <Lock aria-hidden="true" className="size-3 shrink-0 text-primary" /> {t.secure}
+        </p>
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex shrink-0 items-center gap-2 bg-card px-3 py-3">
           <button type="button" aria-label="Attach document" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Paperclip className="size-5" /></button>
-          <input aria-label="Your message" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your message..." className="min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
+          <input aria-label="Your message" lang={lang} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} className="min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
           <button type="submit" aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"><Send className="size-4" /></button>
         </form>
       </div>
