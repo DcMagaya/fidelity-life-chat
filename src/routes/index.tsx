@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { Paperclip, Send, Check, CheckCheck, MessageCircle, X, Scale, HeartHandshake, Shield, FileCheck, Globe, Lock } from "lucide-react";
+import { Paperclip, Send, Check, CheckCheck, MessageCircle, X, Scale, HeartHandshake, Shield, FileCheck, Globe, Lock, Phone, Smile, Mic } from "lucide-react";
+import tawandaPhoto from "@/assets/tawanda.jpg";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/")({
 type Msg = { id: number; from: "agent" | "user"; text: string; time: string; plans?: boolean; assistance?: boolean };
 
 const initial: Msg[] = [
-  { id: 1, from: "agent", text: "Hello, welcome to Fidelity Life Assurance Zimbabwe. How can we help you today?", time: "09:00" },
+  { id: 1, from: "agent", text: "Hi, I'm Tawanda. I can help with quotes, policies and family support. What do you need help with today?", time: "09:00" },
   { id: 2, from: "user", text: "Hi, I'd like funeral cover for my family. We are 5 — me, my wife and 3 children. What options do you have?", time: "09:02" },
   { id: 3, from: "agent", text: "Thank you for reaching out. We have three family funeral plans covering you, your spouse and up to 4 children:", time: "09:03", plans: true },
   { id: 4, from: "agent", text: "All plans include a 3-month waiting period for natural causes and immediate cover for accidental death. Would you like me to prepare a quote?", time: "09:03" },
@@ -41,7 +42,7 @@ const plans = [
   { name: "Gold Family Plan", cover: "$5,000 cover", price: "$25", note: "Premium casket, repatriation & cash benefit" },
 ];
 
-const quick = ["Get a Quote", "File a Claim", "Someone Has Passed Away", "Talk to an Agent"];
+const quick = ["Funeral Cover", "My Policy", "Speak to Agent"];
 
 const languages = [
   { code: "en", label: "English" },
@@ -169,17 +170,22 @@ function Index() {
       }} className={`chat-widget-panel ${isOpen ? "flex" : "hidden"} flex-col overflow-hidden bg-background`}>
         <header className="chat-header shrink-0 border-b-2 border-gold bg-charcoal px-4 py-3 text-charcoal-foreground">
           <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
-            <div className="chat-avatar relative grid size-11 place-items-center rounded-full border border-gold/60">
-              <Scale className="size-5" />
+            <div className="chat-avatar relative size-11 shrink-0">
+              <img src={tawandaPhoto} alt="Tawanda, Fidelity Support" width={44} height={44} className="size-full rounded-full border-2 border-gold object-cover" />
               <span className="absolute bottom-0 right-0 size-3 rounded-full border-2 border-charcoal bg-online" />
             </div>
             <div className="min-w-0">
-              <h2 className="chat-brand-name truncate font-serif text-lg">FIDELITY LIFE</h2>
+              <h2 className="chat-brand-name font-serif text-[15px] leading-tight sm:text-lg">Tawanda - Fidelity Support</h2>
               <p className="flex items-center gap-1.5 text-xs opacity-80">
-                <span className="size-2 rounded-full bg-online" /> Online - Replies in minutes
+                <span className="size-2 rounded-full bg-online" /> Online
               </p>
             </div>
+            <div className="flex items-center gap-1">
+            <a href="tel:+263242700000" aria-label="Call Us: +263 242 700 000" className="inline-flex h-9 items-center gap-1.5 rounded-full border border-gold px-3 text-xs font-medium whitespace-nowrap transition-colors hover:bg-gold hover:text-heading">
+              <Phone aria-hidden="true" className="size-3.5" /> Call Us
+            </a>
             <Button ref={closeButton} type="button" variant="ghost" size="icon" aria-label="Close chat" title="Close chat" onClick={closeChat} className="size-9 rounded-full text-charcoal-foreground hover:bg-charcoal-foreground/10 hover:text-charcoal-foreground"><X /></Button>
+            </div>
           </div>
         </header>
         <div className="chat-lang flex shrink-0 items-center justify-center gap-2 border-b border-gold/40 bg-charcoal px-3 py-2">
@@ -229,15 +235,15 @@ function Index() {
           </div>
           <div className="text-center"><span className="rounded-full bg-secondary px-3 py-1 text-[11px] font-medium text-muted-foreground">Today</span></div>
           {msgs.map((m, i) => (
-            <div key={m.id}>
+            <div key={m.id} className="msg-in">
               <Bubble m={m} assistanceSelected={assistanceSelected} onAssistance={() => {
                 setAssistanceSelected(true);
                 send("Request Assistance");
               }} />
               {i === 0 && (
-                <div className="mt-3 grid grid-cols-2 gap-2 pl-1">
+                <div className="mt-3 flex flex-wrap gap-2 pl-1">
                   {quick.map((q) => (
-                    <button key={q} onClick={() => send(q)} className="rounded-full border border-primary bg-background px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
+                    <button key={q} onClick={() => send(q)} className="rounded-full border border-primary bg-card px-4 py-2 shadow-bubble text-sm font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground">
                       {q}
                     </button>
                   ))}
@@ -246,7 +252,7 @@ function Index() {
             </div>
           ))}
           {typing && (
-            <div role="status" className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
+            <div role="status" className="msg-in flex items-center gap-2 py-2 text-xs text-muted-foreground">
               <span aria-hidden="true" className="flex h-5 items-center gap-1 rounded-full bg-primary px-2.5">
                 <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
                 <span className="typing-dot size-1 rounded-full bg-primary-foreground" />
@@ -261,9 +267,11 @@ function Index() {
         <p lang={lang} className="chat-secure flex shrink-0 items-center justify-center gap-1.5 border-t border-gold/40 bg-background px-3 py-1.5 text-[10px] text-muted-foreground">
           <Lock aria-hidden="true" className="size-3 shrink-0 text-primary" /> {t.secure}
         </p>
-        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="chat-composer flex shrink-0 items-center gap-2 bg-card px-3 py-3">
+        <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="chat-composer flex shrink-0 items-center gap-0.5 bg-card px-2 py-3 sm:gap-2 sm:px-3">
           <button type="button" aria-label="Attach document" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Paperclip className="size-5" /></button>
+          <button type="button" aria-label="Add emoji" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Smile className="size-5" /></button>
           <input aria-label="Your message" lang={lang} value={text} onChange={(e) => setText(e.target.value)} placeholder={t.placeholder} className="chat-input min-w-0 flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-base outline-hidden focus:border-primary sm:text-sm" />
+          <button type="button" aria-label="Record voice note" className="rounded-full p-2 text-muted-foreground hover:bg-secondary hover:text-primary"><Mic className="size-5" /></button>
           <button type="submit" aria-label="Send" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90"><Send className="size-4" /></button>
         </form>
       </div>
@@ -286,12 +294,12 @@ function Bubble({ m, onAssistance, assistanceSelected }: { m: Msg; onAssistance:
   return (
     <div className={`flex ${agent ? "justify-start" : "justify-end"}`}>
       <div className="max-w-[85%]">
-      <div className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${agent ? "rounded-bl-sm bg-primary text-primary-foreground" : "rounded-br-sm border border-border bg-bubble text-foreground"}`}>
+      <div className={`rounded-3xl px-4 py-3 text-sm leading-relaxed shadow-bubble ${agent ? "rounded-bl-md bg-primary text-primary-foreground" : "rounded-br-md border border-border bg-bubble text-foreground"}`}>
         <p>{m.text}</p>
         {m.plans && (
           <div className="mt-2 space-y-2">
             {plans.map((p) => (
-              <div key={p.name} className="rounded-lg bg-primary-foreground p-2.5 text-foreground">
+              <div key={p.name} className="rounded-2xl bg-primary-foreground p-3 text-foreground">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-serif font-semibold text-primary">{p.name}</span>
                   {p.popular && <span className="rounded-full bg-gold px-2 py-0.5 text-[10px] font-semibold text-heading">Popular</span>}
